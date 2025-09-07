@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chat Socket Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --muted: #9ca3af;
+      --text: #e5e7eb;
+      --accent: #6366f1;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0; background: linear-gradient(180deg, #0b1024, #0f172a);
+      color: var(--text); font-family: Inter, Segoe UI, Roboto, system-ui, -apple-system, sans-serif;
+    }
+    .wrap {
+      max-width: 1080px; margin: 32px auto; padding: 0 16px;
+    }
+    h1 { margin: 0 0 16px; font-size: 24px; font-weight: 700; letter-spacing: .2px; }
+    .grid {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px;
+    }
+    .card {
+      background: radial-gradient(1200px 600px at -10% -50%, #1e293b55, transparent),
+                  radial-gradient(1000px 500px at 120% -40%, #1f293755, transparent),
+                  var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.02);
+    }
+    .row { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, button, textarea, select {
+      background: #0b1220; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; outline: none; width: 100%;
+    }
+    input:focus, textarea:focus, select:focus { border-color: #334155; box-shadow: 0 0 0 2px rgba(99,102,241,.15); }
+    .flex { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      cursor: pointer; font-weight: 600; border-radius: 10px;
+      background: linear-gradient(180deg, #4f46e5, #4338ca); border: none; color: white;
+      padding: 10px 14px; transition: transform .05s ease, opacity .2s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.secondary { background: linear-gradient(180deg, #374151, #1f2937); }
+    .btn.success { background: linear-gradient(180deg, #16a34a, #15803d); }
+    .btn.danger { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    .btn.outline {
+      background: transparent; border: 1px solid #334155; color: var(--text);
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .small { font-size: 12px; color: var(--muted); }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid #334155; color: var(--muted); font-size: 12px;
+    }
+    .section-title { font-weight: 700; font-size: 13px; letter-spacing: .3px; color: #a5b4fc; margin: 12px 0 8px; }
+    #log {
+      height: 360px; overflow: auto; background: #0a0f1d; border-radius: 10px; border: 1px solid var(--border);
+      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.02);
+    }
+    .log-line { margin: 0 0 6px; white-space: pre-wrap; word-break: break-word; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; margin-right: 6px; }
+    .pill.ok { background: rgba(34,197,94,.15); color: #86efac; border: 1px solid rgba(34,197,94,.35); }
+    .pill.err { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+    .pill.info { background: rgba(99,102,241,.12); color: #c7d2fe; border: 1px solid rgba(99,102,241,.3); }
+    .muted { color: var(--muted); }
+    .footer { margin-top: 16px; text-align: right; }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Realtime Chat Socket Test <span class="tag" id="statusTag">disconnected</span></h1>
+
+    <div class="grid">
+      <div class="card">
+        <div class="section-title">Server</div>
+        <div class="row">
+          <label>Backend URL</label>
+          <input id="backendUrl" type="text" value="http://localhost:8000" />
+          <div class="small">Socket endpoint is <code>/socket.io</code>.</div>
+        </div>
+
+        <div class="section-title">Auth</div>
+        <div class="row two-col">
+          <div>
+            <label>Email (for optional login)</label>
+            <input id="email" type="email" placeholder="user@example.com" />
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="password" type="password" placeholder="••••••••" />
+          </div>
+        </div>
+        <div class="row flex">
+          <button class="btn secondary" id="loginBtn">Login and set token</button>
+          <span class="small muted">Or paste token manually below.</span>
+        </div>
+        <div class="row">
+          <label>JWT Token</label>
+          <input id="token" type="text" placeholder="Paste access_token from /api/auth/login" />
+        </div>
+
+        <div class="row flex">
+          <button class="btn" id="connectBtn">Connect</button>
+          <button class="btn outline" id="disconnectBtn" disabled>Disconnect</button>
+        </div>
+
+        <div class="section-title">Room</div>
+        <div class="row two-col">
+          <div>
+            <label>Conversation ID</label>
+            <input id="conversationId" type="number" value="1" />
+          </div>
+          <div class="flex">
+            <button class="btn success" id="joinBtn" disabled>Join</button>
+            <button class="btn danger" id="leaveBtn" disabled>Leave</button>
+          </div>
+        </div>
+
+        <div class="section-title">Messaging</div>
+        <div class="row">
+          <label>Message</label>
+          <input id="message" type="text" placeholder="Type a message..." />
+        </div>
+        <div class="row flex">
+          <button class="btn" id="sendBtn" disabled>Send</button>
+          <button class="btn secondary" id="typingStartBtn" disabled>Typing start</button>
+          <button class="btn secondary" id="typingStopBtn" disabled>Typing stop</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Log</div>
+        <div id="log"></div>
+        <div class="footer">
+          <span class="small muted">Shows connection lifecycle, acks, and server events.</span>
+        </div>
+        <div class="section-title">Direct Message (1:1)</div>
+        <div class="row two-col">
+          <div>
+            <label>Recipient User ID</label>
+            <input id="dmUserId" type="number" placeholder="e.g. 2" />
+          </div>
+          <div class="flex">
+            <button class="btn success" id="dmOpenBtn" disabled>Open / Create DM</button>
+            <button class="btn danger" id="dmLeaveBtn" disabled>Leave DM</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>Active DM Conversation ID</label>
+          <input id="dmConversationId" type="number" placeholder="—" disabled />
+        </div>
+
+        <div class="section-title">Direct Messages</div>
+        <div class="row">
+          <div id="dmThread" style="height: 220px; overflow:auto; background:#0a0f1d; border:1px solid var(--border); border-radius:10px; padding:10px;"></div>
+        </div>
+        <div class="row flex">
+          <input id="dmMessage" type="text" placeholder="Type a DM message..." />
+          <button class="btn" id="dmSendBtn" disabled>Send DM</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let socket = null;
+
+    const $ = (id) => document.getElementById(id);
+    const statusTag = $('statusTag');
+
+    const setStatus = (text, type='info') => {
+      statusTag.textContent = text;
+      statusTag.className = 'tag';
+      if (type === 'ok') statusTag.style.color = '#86efac';
+      if (type === 'info') statusTag.style.color = '#c7d2fe';
+      if (type === 'err') statusTag.style.color = '#fca5a5';
+    };
+
+    const log = (type, msg, data) => {
+      const el = document.createElement('div');
+      el.className = 'log-line';
+      const pill = document.createElement('span');
+      pill.className = 'pill ' + (type === 'ok' ? 'ok' : type === 'err' ? 'err' : 'info');
+      pill.textContent = type.toUpperCase();
+      el.appendChild(pill);
+
+      const text = document.createElement('span');
+      text.textContent = ' ' + msg + (data ? ' ' + JSON.stringify(data) : '');
+      el.appendChild(text);
+
+      $('log').appendChild(el);
+      $('log').scrollTop = $('log').scrollHeight;
+    };
+
+    const setConnectedUI = (connected) => {
+      $('connectBtn').disabled = connected;
+      $('disconnectBtn').disabled = !connected;
+      $('joinBtn').disabled = !connected;
+      $('leaveBtn').disabled = !connected;
+      $('sendBtn').disabled = !connected;
+      $('typingStartBtn').disabled = !connected;
+      $('typingStopBtn').disabled = !connected;
+      setStatus(connected ? 'connected' : 'disconnected', connected ? 'ok' : 'err');
+    };
+
+    $('loginBtn').onclick = async () => {
+      const base = $('backendUrl').value.trim() || 'http://localhost:8000';
+      const email = $('email').value.trim();
+      const password = $('password').value;
+      if (!email || !password) {
+        alert('Enter email and password to login.');
+        return;
+      }
+      try {
+        log('info', 'Logging in...');
+        const res = await fetch(base + '/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        if (!res.ok) {
+          const t = await res.text();
+          log('err', 'Login failed', { status: res.status, body: t });
+          alert('Login failed: ' + res.status);
+          return;
+        }
+        const data = await res.json();
+        $('token').value = data.access_token || data.token || '';
+        log('ok', 'Login succeeded, token set');
+      } catch (e) {
+        log('err', 'Login error', { message: e.message });
+      }
+    };
+
+    $('connectBtn').onclick = () => {
+      const backendUrl = $('backendUrl').value.trim() || 'http://localhost:8000';
+      const token = $('token').value.trim();
+
+      if (!token) {
+        alert('Please provide a JWT token (or login first).');
+        return;
+      }
+      if (socket && socket.connected) {
+        log('info', 'Already connected');
+        return;
+      }
+
+      log('info', 'Connecting...');
+      socket = io(backendUrl, {
+        path: '/socket.io',
+        transports: ['websocket'],
+        auth: { token },
+      });
+
+      socket.on('connect', () => {
+        log('ok', 'Connected', { sid: socket.id });
+        setConnectedUI(true);
+      });
+
+      socket.on('connect_error', (err) => {
+        log('err', 'Connect error', { message: err.message, data: err.data });
+        setConnectedUI(false);
+      });
+
+      socket.on('disconnect', (reason) => {
+        log('info', 'Disconnected', { reason });
+        setConnectedUI(false);
+      });
+
+      // Server broadcast events
+      socket.on('user_online', (data) => log('info', 'user_online', data));
+      socket.on('user_offline', (data) => log('info', 'user_offline', data));
+      socket.on('typing_indicator', (data) => log('info', 'typing_indicator', data));
+      socket.on('new_message', (data) => log('ok', 'new_message', data));
+    };
+
+    $('disconnectBtn').onclick = () => {
+      if (socket) {
+        log('info', 'Disconnecting...');
+        socket.disconnect();
+        setConnectedUI(false);
+      }
+    };
+
+    $('joinBtn').onclick = () => {
+      if (!socket || !socket.connected) return alert('Not connected');
+      const conversation_id = parseInt($('conversationId').value, 10);
+      if (!conversation_id) return alert('Enter a valid conversation ID');
+
+      socket.emit('join_room', { conversation_id }, (ack) => {
+        log(ack?.error ? 'err' : 'ok', 'join_room ack', ack);
+      });
+    };
+
+    $('leaveBtn').onclick = () => {
+      if (!socket || !socket.connected) return alert('Not connected');
+      const conversation_id = parseInt($('conversationId').value, 10);
+      if (!conversation_id) return alert('Enter a valid conversation ID');
+
+      socket.emit('leave_room', { conversation_id }, (ack) => {
+        log(ack?.error ? 'err' : 'ok', 'leave_room ack', ack);
+      });
+    };
+
+    $('sendBtn').onclick = () => {
+      if (!socket || !socket.connected) return alert('Not connected');
+      const conversation_id = parseInt($('conversationId').value, 10);
+      const content = $('message').value;
+      if (!conversation_id) return alert('Enter a valid conversation ID');
+      if (!content) return alert('Enter a message');
+
+      socket.emit('send_message', { conversation_id, content }, (ack) => {
+        log(ack?.error ? 'err' : 'ok', 'send_message ack', ack);
+      });
+    };
+
+    $('typingStartBtn').onclick = () => {
+      if (!socket || !socket.connected) return alert('Not connected');
+      const conversation_id = parseInt($('conversationId').value, 10);
+      if (!conversation_id) return alert('Enter a valid conversation ID');
+
+      socket.emit('typing_indicator', { conversation_id, is_typing: true }, (ack) => {
+        log(ack?.error ? 'err' : 'ok', 'typing start ack', ack);
+      });
+    };
+
+    $('typingStopBtn').onclick = () => {
+      if (!socket || !socket.connected) return alert('Not connected');
+      const conversation_id = parseInt($('conversationId').value, 10);
+      if (!conversation_id) return alert('Enter a valid conversation ID');
+
+      socket.emit('typing_indicator', { conversation_id, is_typing: false }, (ack) => {
+        log(ack?.error ? 'err' : 'ok', 'typing stop ack', ack);
+      });
+    };
+        // --- 1:1 DM helpers ---
+        const dm = {
+      activeConversationId: null,
+      joined: false,
+    };
+
+    const dmSetUI = (enabled) => {
+      $('dmOpenBtn').disabled = !enabled;
+      $('dmLeaveBtn').disabled = !(enabled && dm.joined);
+      $('dmSendBtn').disabled = !(enabled && dm.joined);
+    };
+
+    const renderDMMessage = (msg) => {
+      const el = document.createElement('div');
+      el.className = 'log-line';
+      const pill = document.createElement('span');
+      pill.className = 'pill info';
+      pill.textContent = 'DM';
+      const text = document.createElement('span');
+      const who = msg.sender ? `${msg.sender.username || msg.sender.id}` : msg.sender_id;
+      text.textContent = ` ${who}: ${msg.content}`;
+      el.appendChild(pill);
+      el.appendChild(text);
+      $('dmThread').appendChild(el);
+      $('dmThread').scrollTop = $('dmThread').scrollHeight;
+    };
+
+    const loadDMHistory = async (conversationId) => {
+      try {
+        const base = $('backendUrl').value.trim() || 'http://localhost:8000';
+        const token = $('token').value.trim();
+        const res = await fetch(`${base}/api/conversations/${conversationId}/messages?limit=50`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          log('err', 'Fetch DM history failed', { status: res.status });
+          return;
+        }
+        const data = await res.json();
+        $('dmThread').innerHTML = '';
+        (data.messages || []).forEach(renderDMMessage);
+      } catch (e) {
+        log('err', 'Load DM history error', { message: e.message });
+      }
+    };
+
+    const joinDMRoom = async (conversationId) => {
+      return new Promise((resolve) => {
+        socket.emit('join_room', { conversation_id: conversationId }, (ack) => {
+          if (ack && ack.error) {
+            log('err', 'join_room (DM) failed', ack);
+            dm.joined = false;
+            dmSetUI(true);
+            resolve(false);
+          } else {
+            log('ok', 'join_room (DM) ok', ack);
+            dm.joined = true;
+            dmSetUI(true);
+            resolve(true);
+          }
+        });
+      });
+    };
+
+    $('dmOpenBtn').onclick = async () => {
+      if (!socket || !socket.connected) return alert('Connect first.');
+      const base = $('backendUrl').value.trim() || 'http://localhost:8000';
+      const token = $('token').value.trim();
+      const uid = parseInt(($('dmUserId').value || '').trim(), 10);
+      if (!uid) return alert('Enter recipient user id.');
+
+      try {
+        log('info', 'Creating / opening DM...');
+        // Create a conversation with recipient id
+        const res = await fetch(`${base}/api/conversations/`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ name: null, participant_ids: [uid] })
+        });
+        if (!res.ok) {
+          const t = await res.text();
+          log('err', 'Create DM failed', { status: res.status, body: t });
+          alert('Create DM failed');
+          return;
+        }
+        const convo = await res.json();
+        dm.activeConversationId = convo.id;
+        $('dmConversationId').value = convo.id;
+
+        // join room and load history
+        const joined = await joinDMRoom(convo.id);
+        if (joined) await loadDMHistory(convo.id);
+      } catch (e) {
+        log('err', 'DM open error', { message: e.message });
+      }
+    };
+
+    $('dmLeaveBtn').onclick = () => {
+      if (!socket || !socket.connected || !dm.activeConversationId) return;
+      socket.emit('leave_room', { conversation_id: dm.activeConversationId }, (ack) => {
+        log(ack?.error ? 'err' : 'ok', 'leave_room (DM) ack', ack);
+        dm.joined = false;
+        dmSetUI(true);
+      });
+    };
+
+    $('dmSendBtn').onclick = () => {
+      if (!socket || !socket.connected || !dm.activeConversationId) return alert('Open a DM first.');
+      const content = $('dmMessage').value;
+      if (!content) return;
+
+      socket.emit('send_message', { conversation_id: dm.activeConversationId, content }, (ack) => {
+        log(ack?.error ? 'err' : 'ok', 'send_message (DM) ack', ack);
+      });
+      $('dmMessage').value = '';
+    };
+
+    // Hook into existing socket events to mirror to DM thread when relevant
+    const attachDMListeners = () => {
+      if (!socket) return;
+      socket.off('new_message.__dm_proxy');
+      socket.on('new_message', (data) => {
+        if (data && data.conversation_id === dm.activeConversationId) {
+          renderDMMessage(data);
+        }
+      });
+      socket.on('typing_indicator', (data) => {
+        if (data && data.conversation_id === dm.activeConversationId) {
+          log('info', 'DM typing', data);
+        }
+      });
+    };
+
+    // Enable DM UI based on connection
+    const origSetConnectedUI = setConnectedUI;
+    setConnectedUI = (connected) => {
+      origSetConnectedUI(connected);
+      dmSetUI(connected);
+      if (connected) attachDMListeners();
+    };
+  </script>
+</body>
+</html>
