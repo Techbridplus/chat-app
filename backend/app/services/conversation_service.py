@@ -48,7 +48,7 @@ class ConversationService:
         result = await db.execute(
             select(Conversation)
             .join(Conversation.participants)
-            .where(User.id == user_id)
+            # .where(User.id == user_id)
             .options(selectinload(Conversation.participants))
             .order_by(Conversation.created_at.desc())
         )
@@ -67,7 +67,7 @@ class ConversationService:
             .where(
                 and_(
                     Conversation.id == conversation_id,
-                    User.id == user_id
+                    # User.id == user_id
                 )
             )
             .options(selectinload(Conversation.participants))

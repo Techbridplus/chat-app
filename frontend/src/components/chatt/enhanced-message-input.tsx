@@ -11,16 +11,24 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../
 // import { useSoundEffects } from "@/components/ui/sound-effects"
 import { Send, Paperclip, Smile, Mic, ImageIcon } from "lucide-react"
 import { cn } from "../../lib/utils"
+import type { UUID } from "crypto"
+// import { useAuth } from "../../hooks/useAuth"
+import type { Message, User } from "../../types"
+import { useChat } from "../../hooks/useChat"
 
 interface EnhancedMessageInputProps {
-  chatId: string
+  activeConversationId: UUID;
+  user: User
+  // sendMessage:(message:string,activeConversationId:UUID) => void
 }
 
-export function EnhancedMessageInput({ chatId }: EnhancedMessageInputProps) {
+export function EnhancedMessageInput({ activeConversationId,user }:EnhancedMessageInputProps) {
+
   const [message, setMessage] = useState("")
   const [isCurrentlyTyping, setIsCurrentlyTyping] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const {sendMessage} = useChat()
 //   const { sendMessage, currentUser, chats, setTyping } = useChatStore()
 //   const { toast } = useToast()
 //   const { playSound } = useSoundEffects()
@@ -50,7 +58,7 @@ export function EnhancedMessageInput({ chatId }: EnhancedMessageInputProps) {
 //   }, [message, currentUser?.id, otherUserId, isCurrentlyTyping, setTyping])
 
   const handleSend = () => {
-    // if (!message.trim() || !currentUser) return
+    if (!message.trim() || !user) return
 
     // const chat = chats.find((c) => c.id === chatId)
     // if (!chat) return
@@ -58,16 +66,11 @@ export function EnhancedMessageInput({ chatId }: EnhancedMessageInputProps) {
     // const receiverId = chat.participants.find((id) => id !== currentUser.id)
     // if (!receiverId) return
 
-    setIsCurrentlyTyping(false)
+    // setIsCurrentlyTyping(false)
     // setTyping(currentUser.id, false)
-
-    // sendMessage({
-    //   content: message.trim(),
-    //   senderId: currentUser.id,
-    //   receiverId,
-    //   type: "text",
-    //   status: "sent",
-    // })
+    // console.log("message :",message.trim())
+    
+    sendMessage(message.trim(),activeConversationId)
 
     // playSound("message")
     setMessage("")

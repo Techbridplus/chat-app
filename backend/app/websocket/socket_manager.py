@@ -25,8 +25,8 @@ sio = socketio.AsyncServer(
     async_mode="asgi",
     client_manager=mgr,
     cors_allowed_origins=settings.allow_origins,
-    logger=True,
-    engineio_logger=True
+    # logger=True,
+    # engineio_logger=True
 )
 
 # Redis client for presence tracking
@@ -60,7 +60,7 @@ async def authenticate_socket_user(auth_data: dict) -> Optional[str]:
 @sio.event
 async def connect(sid, environ, auth):
     """Handle client connection."""
-    logger.info(f"Client attempting to connect: {sid}")
+    # logger.info(f"Client attempting to connect: {sid}")
     
     # Authenticate user
     user_id = await authenticate_socket_user(auth)
@@ -137,7 +137,7 @@ async def join_room(sid, data):
         room_name = f"conversation_{conversation_id}"
         await sio.enter_room(sid, room_name)
         
-        logger.info(f"User {user_id} joined room {room_name}")
+        # logger.info(f"User {user_id} joined room {room_name}")
         
         # Notify other users in the room
         await sio.emit(
@@ -169,7 +169,7 @@ async def leave_room(sid, data):
         room_name = f"conversation_{conversation_id}"
         await sio.leave_room(sid, room_name)
         
-        logger.info(f"User {user_id} left room {room_name}")
+        # logger.info(f"User {user_id} left room {room_name}")
         
         # Notify other users in the room
         await sio.emit(
@@ -189,6 +189,7 @@ async def leave_room(sid, data):
 @sio.event
 async def send_message(sid, data):
     """Handle sending a message."""
+    # print("receive data on server")
     try:
         session = await sio.get_session(sid)
         user_id = session.get("user_id")
@@ -218,12 +219,12 @@ async def send_message(sid, data):
         
         # Prepare message data for broadcast
         message_dict = {
-            "id": message.id,
+            "id": str(message.id),
             "content": message.content,
-            "conversation_id": message.conversation_id,
-            "sender_id": message.sender_id,
+            "conversation_id": str(message.conversation_id),
+            "sender_id": str(message.sender_id),
             "sender": {
-                "id": message.sender.id,
+                "id": str(message.sender.id),
                 "username": message.sender.username,
                 "email": message.sender.email
             },
@@ -232,9 +233,10 @@ async def send_message(sid, data):
         
         # Broadcast to all users in the conversation room
         room_name = f"conversation_{conversation_id}"
+        # print("message :",message_dict)
         await sio.emit("new_message", message_dict, room=room_name)
         
-        logger.info(f"Message sent by user {user_id} to conversation {conversation_id}")
+        # logger.info(f"Message sent by user {user_id} to conversation {conversation_id}")
         
         return {"success": True, "message_id": message.id}
     

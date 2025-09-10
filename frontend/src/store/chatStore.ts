@@ -83,9 +83,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   },
 
   addMessage: (message: Message) => {
+    // console.log("addMessage called")
     set(state => ({
       messages: {
-        ...state.messages,
+        // ...state.messages,
         [message.conversation_id]: [
           ...(state.messages[message.conversation_id] || []),
           message,

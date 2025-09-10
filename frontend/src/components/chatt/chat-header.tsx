@@ -9,6 +9,7 @@ import { ContactsList } from "../../components/user/contacts-list"
 import { UserProfileModal } from "../../components/user/user-profile-modal"
 import { useState } from "react"
 
+
 export function ChatHeader() {
 
   const [showProfile, setShowProfile] = useState(false)

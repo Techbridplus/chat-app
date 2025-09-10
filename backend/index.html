@@ -121,7 +121,7 @@
         <div class="row two-col">
           <div>
             <label>Conversation ID</label>
-            <input id="conversationId" type="number" value="1" />
+            <input id="conversationId" type="text" placeholder="UUID (e.g. 550e8400-e29b-41d4-a716-446655440000)" />
           </div>
           <div class="flex">
             <button class="btn success" id="joinBtn" disabled>Join</button>
@@ -151,7 +151,7 @@
         <div class="row two-col">
           <div>
             <label>Recipient User ID</label>
-            <input id="dmUserId" type="number" placeholder="e.g. 2" />
+            <input id="dmUserId" type="text" placeholder="UUID of recipient user" />
           </div>
           <div class="flex">
             <button class="btn success" id="dmOpenBtn" disabled>Open / Create DM</button>
@@ -298,8 +298,8 @@
 
     $('joinBtn').onclick = () => {
       if (!socket || !socket.connected) return alert('Not connected');
-      const conversation_id = parseInt($('conversationId').value, 10);
-      if (!conversation_id) return alert('Enter a valid conversation ID');
+      const conversation_id = ($('conversationId').value || '').trim();
+      if (!conversation_id) return alert('Enter a valid conversation UUID');
 
       socket.emit('join_room', { conversation_id }, (ack) => {
         log(ack?.error ? 'err' : 'ok', 'join_room ack', ack);
@@ -308,8 +308,8 @@
 
     $('leaveBtn').onclick = () => {
       if (!socket || !socket.connected) return alert('Not connected');
-      const conversation_id = parseInt($('conversationId').value, 10);
-      if (!conversation_id) return alert('Enter a valid conversation ID');
+      const conversation_id = ($('conversationId').value || '').trim();
+      if (!conversation_id) return alert('Enter a valid conversation UUID');
 
       socket.emit('leave_room', { conversation_id }, (ack) => {
         log(ack?.error ? 'err' : 'ok', 'leave_room ack', ack);
@@ -318,9 +318,9 @@
 
     $('sendBtn').onclick = () => {
       if (!socket || !socket.connected) return alert('Not connected');
-      const conversation_id = parseInt($('conversationId').value, 10);
+      const conversation_id = ($('conversationId').value || '').trim();
       const content = $('message').value;
-      if (!conversation_id) return alert('Enter a valid conversation ID');
+      if (!conversation_id) return alert('Enter a valid conversation UUID');
       if (!content) return alert('Enter a message');
 
       socket.emit('send_message', { conversation_id, content }, (ack) => {
@@ -330,8 +330,8 @@
 
     $('typingStartBtn').onclick = () => {
       if (!socket || !socket.connected) return alert('Not connected');
-      const conversation_id = parseInt($('conversationId').value, 10);
-      if (!conversation_id) return alert('Enter a valid conversation ID');
+      const conversation_id = ($('conversationId').value || '').trim();
+      if (!conversation_id) return alert('Enter a valid conversation UUID');
 
       socket.emit('typing_indicator', { conversation_id, is_typing: true }, (ack) => {
         log(ack?.error ? 'err' : 'ok', 'typing start ack', ack);
@@ -340,8 +340,8 @@
 
     $('typingStopBtn').onclick = () => {
       if (!socket || !socket.connected) return alert('Not connected');
-      const conversation_id = parseInt($('conversationId').value, 10);
-      if (!conversation_id) return alert('Enter a valid conversation ID');
+      const conversation_id = ($('conversationId').value || '').trim();
+      if (!conversation_id) return alert('Enter a valid conversation UUID');
 
       socket.emit('typing_indicator', { conversation_id, is_typing: false }, (ack) => {
         log(ack?.error ? 'err' : 'ok', 'typing stop ack', ack);
@@ -351,12 +351,6 @@
         const dm = {
       activeConversationId: null,
       joined: false,
-    };
-
-    const dmSetUI = (enabled) => {
-      $('dmOpenBtn').disabled = !enabled;
-      $('dmLeaveBtn').disabled = !(enabled && dm.joined);
-      $('dmSendBtn').disabled = !(enabled && dm.joined);
     };
 
     const renderDMMessage = (msg) => {
@@ -415,12 +409,11 @@
       if (!socket || !socket.connected) return alert('Connect first.');
       const base = $('backendUrl').value.trim() || 'http://localhost:8000';
       const token = $('token').value.trim();
-      const uid = parseInt(($('dmUserId').value || '').trim(), 10);
-      if (!uid) return alert('Enter recipient user id.');
+      const uid = (($('dmUserId').value || '').trim());
+      if (!uid) return alert('Enter recipient user UUID.');
 
       try {
         log('info', 'Creating / opening DM...');
-        // Create a conversation with recipient id
         const res = await fetch(`${base}/api/conversations/`, {
           method: 'POST',
           headers: {
@@ -439,7 +432,6 @@
         dm.activeConversationId = convo.id;
         $('dmConversationId').value = convo.id;
 
-        // join room and load history
         const joined = await joinDMRoom(convo.id);
         if (joined) await loadDMHistory(convo.id);
       } catch (e) {

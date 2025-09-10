@@ -1,22 +1,14 @@
 "use client"
 
-// import { useChatStore } from "@/lib/store"
 import { Avatar, AvatarFallback, AvatarImage } from "../../components/ui/avatar"
-import { Badge } from "../../components/ui/badge"
 import { ScrollArea } from "../../components/ui/scroll-area"
 import { OnlineStatus } from "./online-status"
 import { cn } from "../../lib/utils"
-import { formatDistanceToNow } from "date-fns"
 import { useChat } from "../../hooks/useChat"
-import type {User,Conversation} from '../../types/index'
-import type { UUID } from "crypto"
 
 
-export function ChatSidebar(user:User) {
-//   const { chats, users, activeChat, setActiveChat, currentUser, isTyping } = useChatStore()
-  const {conversations,activeConversationId,setActiveConversation, isUserOnline} = useChat()
-  if(activeConversationId)
-  console.log("isUserOnline :",isUserOnline(activeConversationId))
+export function ChatSidebar() {
+  const { conversations, activeConversationId, setActiveConversation } = useChat()
 
   // const getChatDisplayInfo = (conversation: Conversation) => {
   //   const otherParticipant = conversation.participants.find((id: UUID) => id !== conversation?.id)

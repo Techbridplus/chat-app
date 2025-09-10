@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Search, Menu, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useChat } from '../../hooks/useChat';
-import { useSocket } from '../../hooks/useSocket';
+// import { useSocket } from '../../hooks/useSocket';
 import { ConversationList } from './ConversationList';
 import { ChatArea } from './ChatArea';
 import { Sidebar } from './Sidebar';
@@ -19,7 +19,7 @@ export const ChatPage: React.FC = () => {
     onlineUsers,
     isUserOnline,
   } = useChat();
-  const { isConnected } = useSocket();
+  // const { isConnected } = useSocket();
   
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isNewConversationModalOpen, setIsNewConversationModalOpen] = useState(false);
@@ -109,7 +109,7 @@ export const ChatPage: React.FC = () => {
               </h1>
               
               {/* Connection status indicator */}
-              <div className="ml-4 flex items-center">
+              {/*<div className="ml-4 flex items-center">
                 <div
                   className={`w-2 h-2 rounded-full mr-2 ${
                     isConnected ? 'bg-green-500' : 'bg-red-500'
@@ -122,7 +122,7 @@ export const ChatPage: React.FC = () => {
                 >
                   {isConnected ? 'Connected' : 'Disconnected'}
                 </span>
-              </div>
+              </div> */}
             </div>
             
             <div className="flex items-center space-x-4">

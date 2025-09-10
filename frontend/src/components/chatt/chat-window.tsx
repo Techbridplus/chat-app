@@ -9,26 +9,36 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../
 import { Phone, Video, MoreVertical } from "lucide-react"
 // import { useToast } from "@/hooks/use-toast"
 import { cn } from "../../lib/utils"
+import {useChat} from '..//../hooks/useChat'
+import type { User } from "../../types"
+import type { UUID } from "crypto"
 
-export function ChatWindow() {
+interface ChatWindowProps{
+  user:User;
+  // sendMessage:(message:string,activeConversationId:UUID) => void
+}
+
+export function ChatWindow({user}:ChatWindowProps) {
+
+  const {activeConversationId,isLoading} = useChat()
 
   // console.log("messages :",messages)
 //   const { activeChat, chats, users, currentUser } = useChatStore()
 //   const { toast } = useToast()
 
-//   if (!activeChat) {
-//     return (
-//       <div className="flex-1 flex items-center justify-center">
-//         <div className="text-center glass p-8 rounded-lg max-w-md animate-in fade-in-50 duration-500">
-//           <div className="w-16 h-16 rounded-full bg-gradient-to-r from-primary to-accent mx-auto mb-4 flex items-center justify-center animate-pulse">
-//             <span className="text-2xl text-primary-foreground">💬</span>
-//           </div>
-//           <h3 className="text-lg font-semibold mb-2">Welcome to ModernChat</h3>
-//           <p className="text-muted-foreground">Select a conversation from the sidebar to start chatting</p>
-//         </div>
-//       </div>
-//     )
-//   }
+  if (!activeConversationId) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center glass p-8 rounded-lg max-w-md animate-in fade-in-50 duration-500">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-r from-primary to-accent mx-auto mb-4 flex items-center justify-center animate-pulse">
+            <span className="text-2xl text-primary-foreground">💬</span>
+          </div>
+          <h3 className="text-lg font-semibold mb-2">Welcome to ModernChat</h3>
+          <p className="text-muted-foreground">Select a conversation from the sidebar to start chatting</p>
+        </div>
+      </div>
+    )
+  }
 
 //   const chat = chats.find((c) => c.id === activeChat)
 //   if (!chat) return null
@@ -119,10 +129,12 @@ export function ChatWindow() {
         </div>
 
         {/* Messages */}
-        <MessageList />
+        <MessageList activeConversationId={activeConversationId}/>
 
         {/* Enhanced Message Input */}
-        <EnhancedMessageInput chatId={"activeChat"} />
+        <EnhancedMessageInput 
+        // sendMessage={sendMessage} 
+        user={user} activeConversationId={activeConversationId} />
       </div>
     </TooltipProvider>
   )

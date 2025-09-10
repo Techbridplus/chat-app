@@ -12,14 +12,13 @@ import type { UUID } from "crypto"
 import { Divide } from "lucide-react"
 
 
-
-export function MessageList() {
+export function MessageList({activeConversationId}:{activeConversationId:UUID}) {
 //   const { users, currentUser } = useChatStore()
   const scrollRef = useRef<HTMLDivElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const {messages,activeConversationId,isLoading} = useChat()
-  if(isLoading ) return <div className="flex-1 p-4"> loading</div>
-  // const group_messages = messages[activeConversationId]
+  const {messages,isLoading} = useChat()
+  if(isLoading || !activeConversationId ) return <div className="flex-1 p-4"> loading</div>
+  const group_messages = messages[activeConversationId]
 
   // useEffect(() => {
   //   messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -28,16 +27,16 @@ export function MessageList() {
 //   const getUserById = (id: string) => users.find((u) => u.id === id)
     // console.log("group_messages :",group_messages)
 
-    // if(group_messages &&group_messages.length <1) return <div>no messages yet</div>
+    if(group_messages?.length <1) return <div className="flex-1 p-4">no messages yet</div>
 
   return (
-    <ScrollArea className="flex-1 p-4" ref={scrollRef}>
-      {/* <div className="space-y-4">
-        {group_messages.map((message, index) => {
-          const sender = getUserById(message.senderId)
-          const isCurrentUser = message.senderId === currentUser?.id
-          const prevMessage = chat.messages[index - 1]
-          const showAvatar = !prevMessage || prevMessage.senderId !== message.senderId
+    <ScrollArea className="flex-1 p-4 h-1" ref={scrollRef}>
+      <div className="space-y-4">
+        {group_messages?.map((message, index) => {
+          // const sender = getUserById(message.senderId)
+          // const isCurrentUser = message.senderId === currentUser?.id
+          // const prevMessage = chat.messages[index - 1]
+          // const showAvatar = !prevMessage || prevMessage.senderId !== message.senderId
           const isCurrentUser = true
 
           return (
@@ -49,14 +48,14 @@ export function MessageList() {
               )}
             >
               <div className="w-8 h-8 flex items-end">
-                {showAvatar && (
+                {/* {showAvatar && (
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={sender?.avatar || "/placeholder.svg"} />
                     <AvatarFallback className="bg-primary text-primary-foreground text-xs">
                       {sender?.name?.[0] || "U"}
                     </AvatarFallback>
                   </Avatar>
-                )}
+                )} */}
               </div>
 
               <div
@@ -77,7 +76,7 @@ export function MessageList() {
                   >
                     {format(new Date(message.created_at), "HH:mm")}
                   </span>
-                  {isCurrentUser && (
+                  {/* {isCurrentUser && (
                     <span
                       className={cn(
                         "text-xs opacity-70 transition-colors duration-200",
@@ -90,16 +89,16 @@ export function MessageList() {
                       {message.status === "delivered" && "✓✓"}
                       {message.status === "sent" && "✓"}
                     </span>
-                  )}
+                  )} */}
                 </div>
               </div>
             </div>
           )
         })}
 
-        <TypingIndicator chatId={message.id} />
+        {/* <TypingIndicator chatId={message.id} /> */}
         <div ref={messagesEndRef} />
-      </div> */}
+      </div>
     </ScrollArea>
   )
 }
